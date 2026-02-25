@@ -1,7 +1,7 @@
-# Ghost Docker
+# Ghost Docker + Cloudflare Tunnel
 
-Configuration to run Ghost and its services with Docker Compose
+Ghost.org stack for running with Cloudflare Tunnel as reverse proxy on machines with no public IPv4. This is a direct fork of [TryGhost/ghost-docker](https://github.com/TryGhost/ghost-docker.git)
 
 # Copyright & License 
 
-Copyright (c) 2013-2026 Ghost Foundation - Released under the [MIT license](LICENSE).
+See [LICENSE](LICENSE).

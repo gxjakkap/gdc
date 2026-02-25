@@ -1,20 +1,15 @@
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/compose-spec/compose-spec/main/schema/compose-spec.json
 services:
-  caddy:
-    image: caddy:2.10.2-alpine@sha256:953131cfea8e12bfe1c631a36308e9660e4389f0c3dfb3be957044d3ac92d446
+  traefik:
+    image: traefik:v3.3
     restart: always
     ports:
       - "80:80"
-      - "443:443"
-    environment:
-      DOMAIN: ${DOMAIN:?DOMAIN environment variable is required}
-      ADMIN_DOMAIN: ${ADMIN_DOMAIN:-}
-      ACTIVITYPUB_TARGET: ${ACTIVITYPUB_TARGET:-https://ap.ghost.org}
     volumes:
-      - ./caddy:/etc/caddy
-      - caddy_data:/data
-      - caddy_config:/config
+      - ./traefik/traefik.yml:/traefik.yml:ro
+      - ./traefik/dynamic:/dynamic:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     depends_on:
       - ghost
     networks:
@@ -55,6 +50,20 @@ services:
       activitypub:
         condition: service_started
         required: false
+    labels:
+      - "traefik.enable=true"
+      # Main Ghost router
+      - "traefik.http.routers.ghost.rule=Host(`${DOMAIN}`)"
+      - "traefik.http.routers.ghost.entrypoints=web"
+      - "traefik.http.routers.ghost.priority=1"
+      - "traefik.http.routers.ghost.middlewares=security-headers@file,gzip@file"
+      - "traefik.http.services.ghost.loadbalancer.server.port=2368"
+      # Admin domain router (optional — only activates when ADMIN_DOMAIN is set)
+      # Uncomment the lines below if you use a separate admin domain
+      # - "traefik.http.routers.ghost-admin.rule=Host(`${ADMIN_DOMAIN}`)"
+      # - "traefik.http.routers.ghost-admin.entrypoints=web"
+      # - "traefik.http.routers.ghost-admin.middlewares=security-headers@file,gzip@file"
+      # - "traefik.http.routers.ghost-admin.service=ghost"
     networks:
       - ghost_network
 
@@ -95,7 +104,16 @@ services:
       SALT_STORE_FILE_PATH: /data/salts.json
       TINYBIRD_TRACKER_TOKEN: ${TINYBIRD_TRACKER_TOKEN:-}
       LOG_LEVEL: debug
-    profiles: [analytics]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.traffic-analytics.rule=Host(`${DOMAIN}`) && PathRegexp(`^(.*)/\\.ghost/analytics(.*)$$`)"
+      - "traefik.http.routers.traffic-analytics.entrypoints=web"
+      - "traefik.http.routers.traffic-analytics.priority=10"
+      - "traefik.http.routers.traffic-analytics.middlewares=analytics-stripprefix"
+      - "traefik.http.middlewares.analytics-stripprefix.replacepathregex.regex=^(.*)/\\.ghost/analytics(.*)$$"
+      - "traefik.http.middlewares.analytics-stripprefix.replacepathregex.replacement=$${2}"
+      - "traefik.http.services.traffic-analytics.loadbalancer.server.port=3000"
+    profiles: [ analytics ]
     networks:
       - ghost_network
 
@@ -120,7 +138,24 @@ services:
         condition: service_healthy
       activitypub-migrate:
         condition: service_completed_successfully
-    profiles: [activitypub]
+    labels:
+      - "traefik.enable=true"
+      # ActivityPub API
+      - "traefik.http.routers.activitypub.rule=Host(`${DOMAIN}`) && PathPrefix(`/.ghost/activitypub/`)"
+      - "traefik.http.routers.activitypub.entrypoints=web"
+      - "traefik.http.routers.activitypub.priority=10"
+      - "traefik.http.services.activitypub.loadbalancer.server.port=8080"
+      # WebFinger
+      - "traefik.http.routers.activitypub-webfinger.rule=Host(`${DOMAIN}`) && Path(`/.well-known/webfinger`)"
+      - "traefik.http.routers.activitypub-webfinger.entrypoints=web"
+      - "traefik.http.routers.activitypub-webfinger.priority=10"
+      - "traefik.http.routers.activitypub-webfinger.service=activitypub"
+      # NodeInfo
+      - "traefik.http.routers.activitypub-nodeinfo.rule=Host(`${DOMAIN}`) && Path(`/.well-known/nodeinfo`)"
+      - "traefik.http.routers.activitypub-nodeinfo.entrypoints=web"
+      - "traefik.http.routers.activitypub-nodeinfo.priority=10"
+      - "traefik.http.routers.activitypub-nodeinfo.service=activitypub"
+    profiles: [ activitypub ]
     networks:
       - ghost_network
 
@@ -135,7 +170,7 @@ services:
     volumes:
       - tinybird_home:/home/tinybird
       - tinybird_files:/data/tinybird
-    profiles: [analytics]
+    profiles: [ analytics ]
     networks:
       - ghost_network
     tty: false
@@ -161,7 +196,7 @@ services:
         condition: service_completed_successfully
     networks:
       - ghost_network
-    profiles: [analytics]
+    profiles: [ analytics ]
     restart: no
 
   tinybird-deploy:
@@ -179,7 +214,7 @@ services:
     depends_on:
       tinybird-sync:
         condition: service_completed_successfully
-    profiles: [analytics]
+    profiles: [ analytics ]
     networks:
       - ghost_network
     tty: true
@@ -193,15 +228,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    profiles: [activitypub]
+    profiles: [ activitypub ]
     restart: no
 
 volumes:
-  caddy_data:
-  caddy_config:
   tinybird_files:
   tinybird_home:
   traffic_analytics_data:
+
 
 networks:
   ghost_network:

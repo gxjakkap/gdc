@@ -1,0 +1,26 @@
+# Traefik static configuration
+# https://doc.traefik.io/traefik/reference/static-configuration/file/
+#
+# SSL/TLS is handled externally by Cloudflare Tunnel.
+# Traefik runs HTTP-only internally.
+
+api:
+  dashboard: false
+
+log:
+  level: INFO
+
+accessLog:
+  format: common
+
+entryPoints:
+  web:
+    address: ":80"
+
+providers:
+  docker:
+    exposedByDefault: false
+    network: ghost-docker_ghost_network
+  file:
+    directory: /dynamic
+    watch: true

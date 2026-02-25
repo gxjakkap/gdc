@@ -162,7 +162,7 @@ WHAT WILL HAPPEN:
   ✓ Copy content directory to Docker mount
   ✓ Export and import your database to a Docker based MySQL instance
   ✓ Start Ghost in Docker container
-  ✓ Optionally configure Caddy Webserver for HTTPS
+  ✓ Optionally configure Traefik reverse proxy
 
 WHAT WONT HAPPEN:
   ✓ No data will be deleted
@@ -581,21 +581,21 @@ main() {
     docker compose up ghost -d
     echo "✓ Ghost is running in Docker"
 
-    # Caddy setup
+    # Traefik setup
     echo ""
-    read -rp 'Start Caddy Webserver for automatic HTTPS? This will stop Nginx. (y/n): ' confirm
+    read -rp 'Start Traefik reverse proxy? This will stop Nginx. (y/n): ' confirm
     if [[ "${confirm,,}" == "y" ]]; then
         echo "Stopping Nginx..."
         systemctl stop nginx -q || true
         systemctl disable nginx -q || true
 
-        echo "Starting Caddy..."
-        docker compose up caddy -d
+        echo "Starting Traefik..."
+        docker compose up traefik -d
 
         local domain
         domain=$(grep 'DOMAIN' "${PWD}/.env" | cut -d '=' -f 2-)
         echo ""
-        echo "✓ Caddy Webserver is running!"
+        echo "✓ Traefik reverse proxy is running!"
         echo "✓ Your site is available at: https://${domain}"
     else
         local ghost_port
@@ -628,7 +628,7 @@ main() {
     echo "  Start Ghost:      docker compose up -d"
     echo ""
     echo "TROUBLESHOOTING:"
-    echo "  • If site is unreachable, check: docker compose logs caddy"
+    echo "  • If site is unreachable, check: docker compose logs traefik"
     echo "  • For 502 errors, Ghost may still be starting (check logs)"
     echo "  • Database issues: docker compose logs db"
     echo ""

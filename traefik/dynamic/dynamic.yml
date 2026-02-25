@@ -1,0 +1,19 @@
+# Traefik dynamic configuration
+# Reusable middleware definitions
+
+http:
+  middlewares:
+    security-headers:
+      headers:
+        # Enable XSS protection
+        customResponseHeaders:
+          X-XSS-Protection: "1; mode=block"
+        # Prevent MIME sniffing
+        contentTypeNosniff: true
+        # Referrer policy
+        referrerPolicy: "strict-origin-when-cross-origin"
+        # Prevent embedding in external iframes
+        contentSecurityPolicy: "frame-ancestors 'self'"
+
+    gzip:
+      compress: {}
