@@ -113,7 +113,7 @@ services:
       - "traefik.http.middlewares.analytics-stripprefix.replacepathregex.regex=^(.*)/\\.ghost/analytics(.*)$$"
       - "traefik.http.middlewares.analytics-stripprefix.replacepathregex.replacement=$${2}"
       - "traefik.http.services.traffic-analytics.loadbalancer.server.port=3000"
-    profiles: [ analytics ]
+    profiles: [analytics]
     networks:
       - ghost_network
 
@@ -155,7 +155,7 @@ services:
       - "traefik.http.routers.activitypub-nodeinfo.entrypoints=web"
       - "traefik.http.routers.activitypub-nodeinfo.priority=10"
       - "traefik.http.routers.activitypub-nodeinfo.service=activitypub"
-    profiles: [ activitypub ]
+    profiles: [activitypub]
     networks:
       - ghost_network
 
@@ -170,7 +170,7 @@ services:
     volumes:
       - tinybird_home:/home/tinybird
       - tinybird_files:/data/tinybird
-    profiles: [ analytics ]
+    profiles: [analytics]
     networks:
       - ghost_network
     tty: false
@@ -196,7 +196,7 @@ services:
         condition: service_completed_successfully
     networks:
       - ghost_network
-    profiles: [ analytics ]
+    profiles: [analytics]
     restart: no
 
   tinybird-deploy:
@@ -214,7 +214,7 @@ services:
     depends_on:
       tinybird-sync:
         condition: service_completed_successfully
-    profiles: [ analytics ]
+    profiles: [analytics]
     networks:
       - ghost_network
     tty: true
@@ -228,7 +228,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    profiles: [ activitypub ]
+    profiles: [activitypub]
     restart: no
 
 volumes:
@@ -236,6 +236,6 @@ volumes:
   tinybird_home:
   traffic_analytics_data:
 
-
 networks:
   ghost_network:
+    name: ghost_network

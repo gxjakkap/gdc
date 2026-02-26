@@ -20,7 +20,7 @@ entryPoints:
 providers:
   docker:
     exposedByDefault: false
-    network: ghost-docker_ghost_network
+    network: ghost_network
   file:
     directory: /dynamic
     watch: true

@@ -8,6 +8,8 @@ http:
         # Enable XSS protection
         customResponseHeaders:
           X-XSS-Protection: "1; mode=block"
+        customRequestHeaders:
+          X-Forwarded-Proto: "https"
         # Prevent MIME sniffing
         contentTypeNosniff: true
         # Referrer policy
